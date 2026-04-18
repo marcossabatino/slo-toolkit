@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Go
+go/vendor/
+*.exe
+*.test
+*.out
+
+# Reports
+reports/*.html
+reports/*.pdf
+reports/*.md
+
+# IDE
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 2rem; color: #1a1a2e; background: #f8f9fa; }
+  h1 { color: #16213e; border-bottom: 3px solid #0f3460; padding-bottom: .5rem; }
+  .meta { color: #666; font-size: .85rem; margin-bottom: 2rem; }
+  .slo-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 1.5rem; margin-bottom: 1.5rem; border-left: 5px solid #ccc; }
+  .slo-card.ok { border-left-color: #28a745; }
+  .slo-card.warning { border-left-color: #ffc107; }
+  .slo-card.breached { border-left-color: #dc3545; }
+  .slo-name { font-size: 1.2rem; font-weight: 700; margin-bottom: .75rem; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+  .metric { text-align: center; padding: .75rem; background: #f8f9fa; border-radius: 6px; }
+  .metric-value { font-size: 1.4rem; font-weight: 700; color: #0f3460; }
+  .metric-label { font-size: .75rem; color: #666; text-transform: uppercase; letter-spacing: .05em; margin-top: .25rem; }
+  .badge { display: inline-block; padding: .25em .6em; font-size: .8rem; font-weight: 700; border-radius: 4px; }
+  .badge-ok { background: #d4edda; color: #155724; }
+  .badge-warning { background: #fff3cd; color: #856404; }
+  .badge-breached { background: #f8d7da; color: #721c24; }
+  .burn-rate-high { color: #dc3545; font-weight: 700; }
+  .burn-rate-warn { color: #856404; font-weight: 700; }
+  footer { margin-top: 3rem; font-size: .8rem; color: #999; text-align: center; }
+</style>
+</head>
+<body>
+<h1>{{ title }}</h1>
+<p class="meta">Generated: {{ generated_at }}</p>
+
+{% for r in results %}
+  {% set eb = r.error_budget %}
+  {% if not r.compliant %}
+    {% set card_class = "breached" %}
+    {% set badge_class = "badge-breached" %}
+    {% set status_label = "BREACHED" %}
+  {% elif eb.burn_rate > 2 %}
+    {% set card_class = "warning" %}
+    {% set badge_class = "badge-warning" %}
+    {% set status_label = "WARNING" %}
+  {% else %}
+    {% set card_class = "ok" %}
+    {% set badge_class = "badge-ok" %}
+    {% set status_label = "OK" %}
+  {% endif %}
+
+<div class="slo-card {{ card_class }}">
+  <div class="slo-name">
+    {{ r.definition.name }}
+    <span class="badge {{ badge_class }}">{{ status_label }}</span>
+  </div>
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-value">{{ r.sli_result.value | pct }}</div>
+      <div class="metric-label">Current SLI</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">{{ r.definition.target | pct }}</div>
+      <div class="metric-label">Target</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">{{ eb.remaining_percent | fmt_float(1) }}%</div>
+      <div class="metric-label">Budget Remaining</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value {% if eb.burn_rate > 6 %}burn-rate-high{% elif eb.burn_rate > 2 %}burn-rate-warn{% endif %}">
+        {{ eb.burn_rate | fmt_float(2) }}x
+      </div>
+      <div class="metric-label">Burn Rate</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">{{ eb.ttd | fmt_ttd }}</div>
+      <div class="metric-label">Time to Depletion</div>
+    </div>
+    <div class="metric">
+      <div class="metric-value">{{ eb.error_rate | pct }}</div>
+      <div class="metric-label">Error Rate</div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<footer>sre-slo-toolkit</footer>
+</body>
+</html>

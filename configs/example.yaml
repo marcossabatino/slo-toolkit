@@ -1,0 +1,60 @@
+slos:
+  - name: api-availability
+    target: 0.999         # 99.9%
+    window: 30d
+    sli:
+      type: ratio
+      good: 'sum(rate(http_requests_total{job="api",status!~"5.."}[5m]))'
+      total: 'sum(rate(http_requests_total{job="api"}[5m]))'
+    datasource:
+      type: prometheus
+      url: http://prometheus:9090
+    alerts:
+      burn_rate:
+        - short_window: 1h
+          long_window: 5m
+          threshold: 14.4    # 2% budget in 1h → page immediately
+          severity: page
+        - short_window: 6h
+          long_window: 30m
+          threshold: 6.0     # 5% budget in 6h → page
+          severity: page
+        - short_window: 72h
+          long_window: 6h
+          threshold: 3.0     # 10% budget in 3d → create ticket
+          severity: ticket
+
+  - name: payment-latency-p99
+    target: 0.995          # 99.5% of requests under 300ms
+    window: 28d
+    sli:
+      type: latency
+      query: 'histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{job="payment-api"}[5m])) by (le))'
+      threshold: 0.3        # 300ms
+    datasource:
+      type: prometheus
+      url: http://prometheus:9090
+    alerts:
+      burn_rate:
+        - short_window: 1h
+          long_window: 5m
+          threshold: 14.4
+          severity: page
+
+  - name: checkout-availability
+    target: 0.9999         # 99.99%
+    window: 30d
+    sli:
+      type: ratio
+      good: 'sum(rate(checkout_requests_total{status="success"}[5m]))'
+      total: 'sum(rate(checkout_requests_total[5m]))'
+    datasource:
+      type: datadog
+      api_key: "${DD_API_KEY}"
+      app_key: "${DD_APP_KEY}"
+    alerts:
+      burn_rate:
+        - short_window: 1h
+          long_window: 5m
+          threshold: 14.4
+          severity: page

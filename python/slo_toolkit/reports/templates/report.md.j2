@@ -1,0 +1,29 @@
+# {{ title }}
+
+_Generated: {{ generated_at }}_
+
+---
+
+{% for r in results %}
+{% set eb = r.error_budget %}
+{% if not r.compliant %}{% set status = "BREACHED" %}
+{% elif eb.burn_rate > 2 %}{% set status = "WARNING" %}
+{% else %}{% set status = "OK" %}{% endif %}
+
+## {{ r.definition.name }} — {{ status }}
+
+| Metric | Value |
+|---|---|
+| Current SLI | `{{ r.sli_result.value | pct }}` |
+| Target | `{{ r.definition.target | pct }}` |
+| Error Rate | `{{ eb.error_rate | pct }}` |
+| Allowed Error Rate | `{{ eb.allowed_error_rate | pct }}` |
+| Budget Consumed | `{{ (eb.consumed_fraction * 100) | fmt_float(1) }}%` |
+| Budget Remaining | `{{ eb.remaining_percent | fmt_float(1) }}%` |
+| Remaining (minutes) | `{{ eb.remaining_minutes | fmt_float(0) }} min` |
+| Burn Rate | `{{ eb.burn_rate | fmt_float(2) }}x` |
+| Time to Depletion | `{{ eb.ttd | fmt_ttd }}` |
+
+{% endfor %}
+---
+_sre-slo-toolkit_
